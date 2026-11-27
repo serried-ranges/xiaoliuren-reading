@@ -26,7 +26,9 @@
  */
 
 const TZ_OFFSET_HOURS = 8;            // UTC+8
-const MAX_OUTPUT_TOKENS = 2000;       // 免费额度的输出上限
+const MAX_OUTPUT_TOKENS = 2000;
+// DeepSeek 的生成预算同时包含思考和正文，给思考请求单独留出有界空间。
+const MAX_THINKING_OUTPUT_TOKENS = 8192;
 const MAX_MESSAGES = 12;              // 免费额度的消息条数上限
 const MAX_INPUT_CHARS = 60000;        // 免费额度的输入字符上限，避免被当免费长文中转
 const TIAN_CHOU_GRANT = 5;
@@ -34,6 +36,8 @@ const TIAN_CHOU_FAILURE_LIMIT = 3;
 const TIAN_CHOU_DAILY_REDEEM_LIMIT = 3;
 const DEFAULT_ORIGINS = ['https://x6ren.cn', 'https://www.x6ren.cn', 'https://localhost'];
 const DEFAULT_MODELS = ['deepseek-flash', 'deepseek-v4-pro', 'deepseek-chat', 'deepseek-reasoner'];
+const THINKING_DEFAULT_MODELS = new Set(['deepseek-flash', 'deepseek-v4-pro', 'deepseek-reasoner']);
+const KNOWN_FINISH_REASONS = new Set(['stop', 'length', 'content_filter', 'tool_calls', 'insufficient_system_resource', 'aborted']);
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -433,6 +437,21 @@ function allowedModels(env) {
   return list.length ? list : DEFAULT_MODELS;
 }
 
+function usesThinking(payload) {
+  const mode = payload.thinking?.type;
+  if (mode === 'enabled' || mode === 'disabled') return mode === 'enabled';
+  if (typeof payload.reasoning_effort === 'string' && payload.reasoning_effort) {
+    return payload.reasoning_effort !== 'none';
+  }
+  return THINKING_DEFAULT_MODELS.has(payload.model);
+}
+
+function outputTokenBudget(requested, thinking) {
+  const limit = thinking ? MAX_THINKING_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS;
+  const tokens = Math.floor(Number(requested));
+  return Number.isFinite(tokens) && tokens >= 1 ? Math.min(tokens, limit) : limit;
+}
+
 function hasUsableText(value) {
   if (typeof value === 'string') return value.trim().length > 0;
   if (!Array.isArray(value)) return false;
@@ -640,10 +659,8 @@ export async function onRequestPost({ request, env }) {
   };
   if (body.thinking && typeof body.thinking === 'object') payload.thinking = body.thinking;
   if (body.reasoning_effort) payload.reasoning_effort = body.reasoning_effort;
-  const requestedTokens = Number(body.max_tokens);
-  payload.max_tokens = Number.isFinite(requestedTokens) && requestedTokens > 0
-    ? Math.min(Math.floor(requestedTokens), MAX_OUTPUT_TOKENS)
-    : MAX_OUTPUT_TOKENS;
+  const thinking = usesThinking(payload);
+  payload.max_tokens = outputTokenBudget(body.max_tokens, thinking);
 
   const base = String(env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com').replace(/\/+$/, '');
   const upstreamUrl = base + '/chat/completions';
@@ -763,6 +780,20 @@ export async function onRequestPost({ request, env }) {
       return failedUpstreamResponse(env, day, reservationId, 'invalid_upstream_response');
     }
     if (!hasCompletionText(parsed)) {
+      const choice = parsed?.choices?.[0];
+      const finishReason = choice?.finish_reason;
+      const completionTokens = parsed?.usage?.completion_tokens;
+      const reasoningTokens = parsed?.usage?.completion_tokens_details?.reasoning_tokens;
+      console.warn('[deepseek proxy] upstream returned no answer', {
+        rayId: request.headers.get('cf-ray') || null,
+        code: 'empty_upstream_response',
+        finishReason: KNOWN_FINISH_REASONS.has(finishReason) ? finishReason : 'unknown',
+        maxTokens: payload.max_tokens,
+        thinking,
+        hasReasoning: hasUsableText(choice?.message?.reasoning_content),
+        completionTokens: Number.isSafeInteger(completionTokens) && completionTokens >= 0 ? completionTokens : null,
+        reasoningTokens: Number.isSafeInteger(reasoningTokens) && reasoningTokens >= 0 ? reasoningTokens : null,
+      });
       return failedUpstreamResponse(env, day, reservationId, 'empty_upstream_response');
     }
     try {

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "channel": "preview",
+  "packageId": "cn.x6ren.jiheng.debug",
+  "version": "0.1.4",
+  "versionCode": 5,
+  "apkFile": "jiheng-0.1.4-debug.apk",
+  "bytes": 4587796,
+  "sha256": "3efc6a4a06689cb2c76e80a8961d75ce8c4a1b10745a2133a8b3caa3812c78ff",
+  "signingCertificateSha256": "4ea2181155bafe6134f7462e8607c6e13a6f9393be7ab1575ca078f52f3bdc6c",
+  "minSdk": 24,
+  "publishedAt": "2026-11-27T14:35:09.757Z",
+  "notes": [
+    "新增网页下载页与App版本检查，可关闭启动检查。",
+    "保留本地排盘、六宫图与记录，更新由系统确认安装。",
+    "免费AI模型响应仍在排查，不影响离线排盘。"
+  ]
+}

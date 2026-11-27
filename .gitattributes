@@ -1,0 +1,2 @@
+# 安装包保持原始字节，防止换行转换改变签名和SHA256。
+public/app/android/*.apk -text

@@ -39,6 +39,16 @@ curl.exe -i -X OPTIONS https://x6ren.cn/api/deepseek -H "Origin: https://localho
 | 200 HTML | API请求被静态首页/重定向接管；不能当成功 |
 | available:false/503 | 原服务开关、D1绑定、Key或服务端异常；保留现有Secret，不贴到日志 |
 | 浏览器无法读取配额 | POST和错误响应是否暴露X-Quota-Remaining/X-Quota-Limit；旧预检缓存也需排除 |
+| POST 502 `empty_upstream_response` | 上游HTTP成功但没有解读正文。按下节查停止原因和用量 |
+| POST 503 `free_unavailable` | 若有`upstreamStatus:401/402/403`，检查服务端Key、余额和权限 |
+
+### 免费解读空正文
+
+代理为开启思考的请求提供8192 tokens的总生成预算，为关闭思考的请求保留2000。客户端明确设置的较低预算仍有效。DeepSeek的思考和正文共用预算，见[官方参数](https://api-docs.deepseek.com/api/create-chat-completion/)。
+
+Cloudflare Pages 日志搜索`[deepseek proxy] upstream returned no answer`。用请求的`rayId`关联，查看`finishReason`、`maxTokens`、`hasReasoning`、`completionTokens`和`reasoningTokens`。`length`且用量接近上限时优先查预算，`content_filter`查内容过滤，`unknown`时不能定因。日志只保留诊断字段。失败后仅在D1退款确认成功时返回`quotaRefunded:true`。用户次数退回与上游计费各自结算。
+
+这次修复只需随发布页仓部署`functions/api/deepseek.js`，已有网页与APK即可使用。部署后先验GET/OPTIONS，再用一条普通合成三盘问念人工发起真实POST，核对返回正式正文和一次扣额。记录停止原因、耗时及状态即可。
 
 ## 4. 本地回归
 

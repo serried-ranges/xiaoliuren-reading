@@ -1,0 +1,25 @@
+.download-tags { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 26px; }
+.download-tags span { border:1px solid var(--line); border-radius:999px; padding:3px 12px; color:var(--muted); font-size:.9em; }
+.download-release { border:1px solid var(--line); border-radius:20px; padding:clamp(18px,4vw,28px); background:linear-gradient(135deg,#fcf5e8,#f4e9d9); margin:24px 0 14px; }
+.download-release h2 { margin:0 0 8px; font-size:1.4em; }
+.download-version { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; color:var(--muted); margin:6px 0 20px; }
+.download-version strong { color:var(--ink); }
+.download-actions { display:flex; flex-wrap:wrap; gap:10px; margin:20px 0 14px; }
+.download-primary,.download-secondary { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:10px 20px; border-radius:12px; font-family:var(--font-sans); font-weight:600; text-decoration:none; text-align:center; }
+.download-primary { background:var(--accent); color:#fff; border:1px solid var(--accent); box-shadow:0 3px 9px #7d3a2117; }
+.download-secondary { color:var(--accent); border:1px solid var(--line); background:#fff8; }
+.download-primary:focus-visible,.download-secondary:focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+.download-sha { margin:12px 0 0; font-size:.8em; color:var(--muted); }
+.download-sha code { display:block; overflow-wrap:anywhere; white-space:normal; line-height:1.6; padding-top:4px; }
+.download-status { color:var(--muted); font-size:.9em; min-height:1.8em; }
+.download-features { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+.download-features h3 { font-size:1.05em; margin:0 0 8px; }
+.download-features p { color:var(--muted); font-size:.95em; }
+.download-boundary { margin-top:28px; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:.85em; }
+.android-download-promo { display:flex; flex-wrap:wrap; align-items:center; gap:14px 22px; padding:18px 20px; margin:24px 0; background:var(--accent-soft); border:1px solid var(--line); border-radius:16px; }
+.android-download-promo div { flex:1 1 220px; min-width:0; }
+.android-download-promo strong { display:block; }
+.android-download-promo p { margin:4px 0 0; color:var(--muted); font-size:.9em; }
+.download-page .page-card { overflow-wrap:anywhere; }
+@media(max-width:560px) { .download-features { grid-template-columns:1fr; gap:20px; } .download-actions a { flex:1 1 180px; } .android-download-promo .download-primary { width:100%; } }
+@media(prefers-reduced-motion:reduce) { .download-page { scroll-behavior:auto; } }

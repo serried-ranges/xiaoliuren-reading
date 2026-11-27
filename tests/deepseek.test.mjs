@@ -274,6 +274,82 @@ await ok('DeepSeek Chat Completions 示例地址与思考参数可正确透传',
   assert.deepEqual(captured.body.thinking, { type: 'enabled' });
   assert.equal(captured.body.reasoning_effort, 'high');
   assert.equal(captured.body.stream, false);
+  assert.equal(captured.body.max_tokens, 8192);
+});
+
+await ok('免费思考预算按模式分配，尊重显式低值并限制超大值', async () => {
+  const original = globalThis.fetch;
+  const env = makeEnv(makeKV(), { FREE_USER_LIMIT: 20, FREE_IP_LIMIT: 20 });
+  const cases = [
+    [{}, 8192],
+    [{ model: 'deepseek-v4-pro', max_tokens: 999999 }, 8192],
+    [{ model: 'deepseek-reasoner' }, 8192],
+    [{ model: 'deepseek-chat' }, 2000],
+    [{ thinking: { type: 'disabled' }, reasoning_effort: 'high', max_tokens: 999999 }, 2000],
+    [{ reasoning_effort: 'none' }, 2000],
+    [{ thinking: { type: 'enabled' }, reasoning_effort: 'none' }, 8192],
+    [{ reasoning_effort: 'low', max_tokens: 1500 }, 1500],
+    [{ max_tokens: 0.5 }, 8192],
+    [{ stream: true }, 8192],
+  ];
+  try {
+    for (const [patch, budget] of cases) {
+      let calls = 0;
+      globalThis.fetch = async (_, options) => {
+        calls++;
+        assert.equal(JSON.parse(options.body).max_tokens, budget);
+        return Response.json({ choices: [{ message: { content: 'ok' } }] });
+      };
+      const result = await post(env, 'u_test_budget001', '198.51.100.93', {
+        ...BODY, model: 'deepseek-flash', stream: false, ...patch,
+      });
+      assert.equal(result.status, 200);
+      assert.equal(calls, 1);
+      await result.body.cancel();
+    }
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+await ok('high思考耗尽旧预算可复现，新默认返回正文，尝试不足则退额不重发', async () => {
+  const env = makeEnv(makeKV(), { FREE_USER_LIMIT: 1, FREE_IP_LIMIT: 1, FREE_GLOBAL_LIMIT: 1 });
+  const clientId = 'u_test_budget002';
+  const ip = '198.51.100.94';
+  const input = { ...BODY, model: 'deepseek-flash', thinking: { type: 'enabled' }, reasoning_effort: 'high', stream: false };
+  const original = globalThis.fetch;
+  const originalWarn = console.warn;
+  const calls = [];
+  const logs = [];
+  console.warn = (...args) => logs.push(args);
+  globalThis.fetch = async (_, options) => {
+    const { max_tokens: budget, thinking, reasoning_effort: effort } = JSON.parse(options.body);
+    calls.push(budget);
+    assert.equal(thinking.type, 'enabled');
+    assert.equal(effort, 'high');
+    const fits = budget >= 4000;
+    return Response.json({
+      choices: [{ finish_reason: fits ? 'stop' : 'length', message: { content: fits ? '解读正文' : null, reasoning_content: 'fixture-record-never-log' } }],
+      usage: { completion_tokens: fits ? 4000 : budget, completion_tokens_details: { reasoning_tokens: fits ? 3100 : budget } },
+    });
+  };
+  try {
+    const empty = await post(env, clientId, ip, { ...input, max_tokens: 2000 });
+    assert.equal(empty.status, 502);
+    assert.deepEqual(await empty.json(), { error: 'empty_upstream_response', quotaRefunded: true });
+    assert.equal((await (await get(env, clientId, ip)).json()).remaining, 1);
+    assert.deepEqual(logs[0][1], { rayId: null, code: 'empty_upstream_response', finishReason: 'length', maxTokens: 2000, thinking: true, hasReasoning: true, completionTokens: 2000, reasoningTokens: 2000 });
+    assert.doesNotMatch(JSON.stringify(logs), /fixture-record-never-log|sk-test/);
+
+    const success = await post(env, clientId, ip, input);
+    assert.equal(success.status, 200);
+    assert.equal((await success.json()).choices[0].message.content, '解读正文');
+    assert.equal((await (await get(env, clientId, ip)).json()).remaining, 0);
+    assert.deepEqual(calls, [2000, 8192]);
+  } finally {
+    globalThis.fetch = original;
+    console.warn = originalWarn;
+  }
 });
 
 // 13) 项目方 Key 失效/余额不足 → 回退额度并返回 free_unavailable，让用户走自带 Key
@@ -508,13 +584,14 @@ await ok('上游 SSE 无回答 → 流读取结束后回退额度', async () => 
   const clientId = 'u_test_emptysse001';
   const ip = '198.51.100.106';
   const original = globalThis.fetch;
-  globalThis.fetch = async () => new Response('data: [DONE]\n\n', {
+  const reasoningOnly = 'data: {"choices":[{"delta":{"reasoning_content":"thinking only"}}]}\n\ndata: {"choices":[{"finish_reason":"length"}]}\n\ndata: [DONE]\n\n';
+  globalThis.fetch = async () => new Response(reasoningOnly, {
     status: 200, headers: { 'Content-Type': 'text/event-stream' },
   });
   try {
     const response = await post(env, clientId, ip, { ...BODY, stream: true });
     assert.equal(response.status, 200);
-    assert.equal(await response.text(), 'data: [DONE]\n\n');
+    assert.equal(await response.text(), reasoningOnly);
     assert.equal((await (await get(env, clientId, ip)).json()).remaining, 1);
     globalThis.fetch = async () => new Response('data: {"choices":[{"delta":{"content":"ok"}}]}\n\ndata: [DONE]\n\n', {
       status: 200, headers: { 'Content-Type': 'text/event-stream' },
