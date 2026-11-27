@@ -1,0 +1,27 @@
+# 本地开发环境变量模板：wrangler pages dev 启动时自动读取（等价于线上 Pages 的 Variables and secrets 面板）
+# 用法：复制为 .dev.vars 后填写真实值；.dev.vars 已被 .gitignore 忽略，不会进入仓库
+# 变量语义见 functions/api/deepseek.js 头部注释与 README「Cloudflare 配置」一节
+
+# 必需：DeepSeek API Key（线上为 Secret 类型；本地建议用隔离的测试 Key）
+DEEPSEEK_API_KEY=sk-xxxxxxxxxxxxxxxx
+
+# 可选：IP HMAC 盐（不配置则退化为明文前缀）
+IP_SALT=
+
+# 免费额度总开关（设为 true/1/on/yes 才启用，默认关闭）
+FREE_QUOTA_ENABLED=true
+
+# 额度三参数（当前线上值：每身份 5 次/天、每网络 5 次/天、全站 500 次/天；代码兜底 10/10/300）
+FREE_USER_LIMIT=5
+FREE_IP_LIMIT=5
+FREE_GLOBAL_LIMIT=500
+
+# 本地联调必须放行 localhost，否则浏览器请求会因 Origin 校验被 403（线上默认只放行 x6ren.cn）
+ALLOWED_ORIGINS=http://localhost:8788,http://127.0.0.1:8788
+
+# 可选：模型白名单与上游地址（默认 deepseek-flash,deepseek-v4-pro,deepseek-chat,deepseek-reasoner / https://api.deepseek.com）
+# ALLOWED_MODELS=deepseek-v4-pro
+# DEEPSEEK_BASE_URL=https://api.deepseek.com
+
+# 可选：玑衡添筹令（线上已下线，本地一般不配置）
+# TIAN_CHOU_CODE=

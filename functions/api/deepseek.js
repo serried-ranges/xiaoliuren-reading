@@ -16,7 +16,7 @@
  *   FREE_USER_LIMIT    可选，默认 10
  *   FREE_IP_LIMIT      可选，默认 10
  *   FREE_GLOBAL_LIMIT  可选，默认 300
- *   ALLOWED_ORIGINS    可选，逗号分隔；默认 https://x6ren.cn,https://www.x6ren.cn
+ *   ALLOWED_ORIGINS    可选，逗号分隔；默认 https://x6ren.cn,https://www.x6ren.cn,https://localhost
  *   ALLOWED_MODELS     可选，逗号分隔；默认 deepseek-flash,deepseek-v4-pro,deepseek-chat,deepseek-reasoner
  *   DEEPSEEK_BASE_URL  可选，默认 https://api.deepseek.com
  *   TIAN_CHOU_CODE  可选 Secret；配置后启用玑衡添筹令，每次兑换 +5 次
@@ -32,7 +32,7 @@ const MAX_INPUT_CHARS = 60000;        // 免费额度的输入字符上限，避
 const TIAN_CHOU_GRANT = 5;
 const TIAN_CHOU_FAILURE_LIMIT = 3;
 const TIAN_CHOU_DAILY_REDEEM_LIMIT = 3;
-const DEFAULT_ORIGINS = ['https://x6ren.cn', 'https://www.x6ren.cn'];
+const DEFAULT_ORIGINS = ['https://x6ren.cn', 'https://www.x6ren.cn', 'https://localhost'];
 const DEFAULT_MODELS = ['deepseek-flash', 'deepseek-v4-pro', 'deepseek-chat', 'deepseek-reasoner'];
 
 function json(data, status = 200, extraHeaders = {}) {
@@ -418,7 +418,7 @@ function canSafelyRetryUpstream(error) {
   return upstreamCauseCodes(error).some(code => SAFE_CONNECT_RETRY_CODES.has(code));
 }
 
-function originAllowed(request, env) {
+export function originAllowed(request, env) {
   const origin = request.headers.get('Origin') || '';
   if (!origin) return true; // 同源/非浏览器请求不拦截
   const allow = String(env.ALLOWED_ORIGINS || '')
