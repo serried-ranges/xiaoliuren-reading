@@ -1,2 +1,4 @@
 # 安装包保持原始字节，防止换行转换改变签名和SHA256。
 public/app/android/*.apk -text
+# 保护版首页按构建产物字节发布。
+public/index.html -text

@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "channel": "preview",
   "packageId": "cn.x6ren.jiheng.debug",
-  "version": "0.1.4",
-  "versionCode": 5,
-  "apkFile": "jiheng-0.1.4-debug.apk",
-  "bytes": 4587796,
-  "sha256": "3efc6a4a06689cb2c76e80a8961d75ce8c4a1b10745a2133a8b3caa3812c78ff",
+  "version": "1.0.0",
+  "versionCode": 6,
+  "apkFile": "jiheng-1.0.0-debug.apk",
+  "bytes": 5149281,
+  "sha256": "e816182fcf96dc93ce5a9d1443f363f4c15b8c4f5b172399711f51eaf6fcb02d",
   "signingCertificateSha256": "4ea2181155bafe6134f7462e8607c6e13a6f9393be7ab1575ca078f52f3bdc6c",
   "minSdk": 24,
-  "publishedAt": "2026-11-27T14:35:09.757Z",
+  "publishedAt": "2026-11-27T14:54:57.449Z",
   "notes": [
-    "新增网页下载页与App版本检查，可关闭启动检查。",
-    "保留本地排盘、六宫图与记录，更新由系统确认安装。",
-    "免费AI模型响应仍在排查，不影响离线排盘。"
+    "新版更新面板可查看本机版本、手动检查与设置自动检查。",
+    "改善窄屏、横屏和大字号下的更新说明与操作。",
+    "网页首页底部可下载安卓版，安装前建议导出卦例。"
   ]
 }
