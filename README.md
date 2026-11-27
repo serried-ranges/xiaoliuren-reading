@@ -4,6 +4,14 @@
 
 本仓库还包含 `/api/deepseek` Pages Function。免费额度直接通过 Pages D1 binding 保存和协调，不需要单独部署 Worker。项目方 DeepSeek Key 只在 Pages Secret 保存。
 
+## Android 下载计数
+
+版本化 APK 仍由静态资产服务响应。发布页只累计官网无分段的 APK `GET 200` 请求，`GET /api/android-downloads` 返回 `count` 和北京时间的 `since`。复用已有 `QUOTA_DB`，首次合格下载自动建立独立表 `apk_download_totals`，只存累计数与起算日。静态下载不等待计数，额度表无需变更。
+
+生产域名 `x6ren.cn` 和 `www.x6ren.cn` 默认启用。需要停用时将 Pages 文本变量 `APK_DOWNLOAD_STATS_ENABLED` 设为 `false` 后重新部署。本地或 Preview 验证时，绑定隔离的 D1，再设 `APK_DOWNLOAD_STATS_PREVIEW=true`。计数和下载接口不需要模型 Key。
+
+本地回归命令为 `node --test tests/apk-downloads.test.mjs`。
+
 ## Cloudflare 配置
 
 免费额度涉及用户、IP 与全站三层计数。Workers KV 不适合并发原子计数，因此本项目改用 Cloudflare D1。Pages Function 将多层额度预占写入同一 D1 `batch()` 事务，并由 SQL 触发器守住限额；失败、空回答时通过带幂等 reservation 的事务退款。
