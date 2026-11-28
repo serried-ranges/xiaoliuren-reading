@@ -2,17 +2,16 @@
   "schemaVersion": 1,
   "channel": "preview",
   "packageId": "cn.x6ren.jiheng.debug",
-  "version": "1.0.0",
-  "versionCode": 6,
-  "apkFile": "jiheng-1.0.0-debug.apk",
-  "bytes": 5149281,
-  "sha256": "e816182fcf96dc93ce5a9d1443f363f4c15b8c4f5b172399711f51eaf6fcb02d",
+  "version": "1.0.1",
+  "versionCode": 7,
+  "apkFile": "jiheng-1.0.1-debug.apk",
+  "bytes": 4589524,
+  "sha256": "d36cdda0662d0a88031cc13d467639c59d39df73f5b66aa1318fd4f7ccc7038c",
   "signingCertificateSha256": "4ea2181155bafe6134f7462e8607c6e13a6f9393be7ab1575ca078f52f3bdc6c",
   "minSdk": 24,
-  "publishedAt": "2026-11-27T14:54:57.449Z",
+  "publishedAt": "2026-11-28T05:46:40.625Z",
   "notes": [
-    "新版更新面板可查看本机版本、手动检查与设置自动检查。",
-    "改善窄屏、横屏和大字号下的更新说明与操作。",
-    "网页首页底部可下载安卓版，安装前建议导出卦例。"
+    "检查更新时并列显示本机和官网版本。",
+    "改进断网重试、超时提示与页面离开后的请求清理。"
   ]
 }

@@ -8,12 +8,16 @@ export const RELEASE_POLICY = Object.freeze({
 export const MAX_APK_BYTES = 25 * 1024 * 1024;
 export const MAX_MANIFEST_BYTES = 16 * 1024;
 
+export function describeMinimumAndroid(minSdk) {
+    return minSdk === 24 ? 'Android 7.0 及以上' : `Android API ${minSdk} 及以上`;
+}
+
 export function validateReleaseManifest(value) {
     const fail = () => { throw new Error('版本信息无效，请稍后从官方下载页查看'); };
     if (!value || Array.isArray(value) || value.schemaVersion !== 1 || value.channel !== RELEASE_POLICY.channel || value.packageId !== RELEASE_POLICY.packageId) return fail();
-    if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value.version) || !Number.isSafeInteger(value.versionCode) || value.versionCode < 1 || value.versionCode > 2100000000) return fail();
+    if (typeof value.version !== 'string' || !/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value.version) || !Number.isSafeInteger(value.versionCode) || value.versionCode < 1 || value.versionCode > 2100000000) return fail();
     if (value.apkFile !== `jiheng-${value.version}-debug.apk` || !Number.isSafeInteger(value.bytes) || value.bytes < 1 || value.bytes > MAX_APK_BYTES) return fail();
-    if (!/^[a-f0-9]{64}$/.test(value.sha256) || value.signingCertificateSha256 !== RELEASE_POLICY.signingCertificateSha256) return fail();
+    if (typeof value.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(value.sha256) || value.signingCertificateSha256 !== RELEASE_POLICY.signingCertificateSha256) return fail();
     if (!Number.isSafeInteger(value.minSdk) || value.minSdk < 24 || value.minSdk > 999 || typeof value.publishedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(value.publishedAt) || !Number.isFinite(Date.parse(value.publishedAt))) return fail();
     if (!Array.isArray(value.notes) || value.notes.length > 8 || value.notes.some(note => typeof note !== 'string' || note.length > 160)) return fail();
     // 返回新对象，不透传下载URL/HTML等未知字段。
@@ -38,15 +42,14 @@ export async function readReleaseResponse(response) {
     const reader = response.body?.getReader();
     if (!reader) throw new Error('版本信息为空');
     try {
-        const chunks = []; let length = 0;
+        const data = new Uint8Array(MAX_MANIFEST_BYTES);
+        let length = 0;
         while (true) {
             const { value, done } = await reader.read(); if (done) break;
+            if (length + value.byteLength > data.byteLength) { await reader.cancel(); throw new Error('版本信息过大'); }
+            data.set(value, length);
             length += value.byteLength;
-            if (length > MAX_MANIFEST_BYTES) { await reader.cancel(); throw new Error('版本信息过大'); }
-            chunks.push(value);
         }
-        const data = new Uint8Array(length); let offset = 0;
-        for (const chunk of chunks) { data.set(chunk, offset); offset += chunk.byteLength; }
-        return validateReleaseManifest(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(data)));
+        return validateReleaseManifest(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(data.subarray(0, length))));
     } finally { reader.releaseLock(); }
 }
